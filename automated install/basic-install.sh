@@ -20,9 +20,16 @@
 # instead of continuing the installation with something broken
 set -e
 
-# Append common folders to the PATH to ensure that all basic commands are available.
-# When using "su" an incomplete PATH could be passed: https://github.com/pi-hole/pi-hole/issues/3209
-export PATH+=':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+# Set default PATH if not already set
+PATH="${PATH:-}"
+# Add common system directories to PATH if not already present
+for dir in /usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin; do
+    case ":${PATH}:" in
+        *":${dir}:"*) ;; # already in PATH
+        *) PATH="${PATH:+${PATH}:}${dir}" ;;
+    esac
+done
+export PATH
 
 # Trap any errors, then exit
 trap abort INT QUIT TERM
@@ -1504,6 +1511,7 @@ installCron() {
         printf "  %b Switching from busybox crond to cronie...\\n" "${INFO}"
         stop_service crond
         disable_service crond
+       
         enable_service cronie
         restart_service cronie
     fi
